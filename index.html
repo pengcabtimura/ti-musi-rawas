@@ -441,11 +441,23 @@ html .via-red-800 { --tw-gradient-to: rgb(30 58 138 / 0) var(--tw-gradient-to-po
       { id: 11, username: 'MUHAMMAD AZKA FADILA', password: 'TKDMURA', name: 'MUHAMMAD AZKA FADILA', email: 'atlet@tkd.com', role: 'atlet', club: 'MASC MIRASI', gender: 'Laki-laki', placeOfBirth: 'SUKA KARYA', dateOfBirth: '2014-12-03', regNo: '', sabuk: 'Sabuk Putih Polos (Geup 10)', avatar: '', status: 'Aktif', suspendedUntil: null },
       { id: 12, username: 'AKBAR FRATAMA ZAHRI', password: 'TKDMURA', name: 'AKBAR FRATAMA ZAHRI', email: 'atlet@tkd.com', role: 'atlet', club: 'MASC MIRASI', gender: 'Laki-laki', placeOfBirth: 'MIRASI', dateOfBirth: '2011-06-01', regNo: '', sabuk: 'Sabuk Putih Polos (Geup 10)', avatar: '', status: 'Aktif', suspendedUntil: null }
     ];
+    // ===== PENGURUS KABUPATEN — BUKAN UNIT LATIHAN/CLUB =====
+    // "TI MUSI RAWAS" adalah INDUK ORGANISASI (Pengurus Kabupaten / Pengkab), bukan dojang.
+    // Boleh dipilih HANYA untuk akun non-Atlet: Pelatih, Penguji, Pengurus Club, Super Admin
+    // (staf/pengurus tingkat kabupaten). ATLET tidak boleh — wajib memilih dojang/unit latihan.
+    // Fallback nama dipakai agar data club lama di cache/Cloud DB (tanpa field "type") tetap dikenali.
+    const PENGURUS_ORG_NAMES = ['TI MUSI RAWAS'];
+    const isPengurusOrg = (val) => {
+      if (val === undefined || val === null) return false;
+      if (typeof val === 'object') return val.type === 'pengurus' || isPengurusOrg(val.name);
+      return PENGURUS_ORG_NAMES.includes(String(val).trim().toUpperCase());
+    };
+    const PENGURUS_ORG_LABEL = PENGURUS_ORG_NAMES[0];
     const initialClubs = [
-      { id: 'TI MUSI RAWAS', name: 'TI MUSI RAWAS' },
-      { id: 'MASC JAYALOKA', name: 'MASC JAYALOKA' },
-      { id: 'MASC MIRASI', name: 'MASC MIRASI' },
-      { id: 'MASC MUARA BELITI', name: 'MASC MUARA BELITI' }
+      { id: 'TI MUSI RAWAS', name: 'TI MUSI RAWAS', type: 'pengurus' },
+      { id: 'MASC JAYALOKA', name: 'MASC JAYALOKA', type: 'club' },
+      { id: 'MASC MIRASI', name: 'MASC MIRASI', type: 'club' },
+      { id: 'MASC MUARA BELITI', name: 'MASC MUARA BELITI', type: 'club' }
     ];
     const initialUKTEvents = [{ id: 1, title: 'UKT Periode I Musi Rawas 2026', closeDate: '2026-06-10T23:59:59', executionDate: '2026-06-15', period: 'Periode I', fees: { 'Sabuk Putih Polos (Geup 10)': 80000, 'Sabuk Kuning Polos (Geup 9)': 90000, 'Sabuk Kuning Strip Hijau (Geup 8)': 100000, 'Sabuk Hijau Polos (Geup 7)': 110000, 'Sabuk Hijau Strip Biru (Geup 6)': 120000, 'Sabuk Biru Polos (Geup 5)': 130000, 'Sabuk Biru Strip Merah (Geup 4)': 140000, 'Sabuk Merah Polos (Geup 3)': 150000, 'Sabuk Merah Strip Hitam I (Geup 2)': 170000, 'Sabuk Merah Strip Hitam II (Geup 1)': 190000, 'Sabuk Hitam DAN I': 300000, 'Sabuk Hitam DAN II': 350000, 'Sabuk Hitam DAN III': 400000, 'Sabuk Hitam DAN IV': 450000, 'Sabuk Hitam DAN V': 500000, 'Sabuk Hitam DAN VI': 600000, 'Sabuk Hitam DAN VII': 700000, 'Sabuk Hitam DAN VIII': 800000 }, isOpen: true }];
     const initialChampionships = [{ id: 1, title: 'Bupati Cup Musi Rawas 2026', level: 'Kabupaten', date: '2026-08-20', dateEnd: '2026-08-22', regDeadline: '2026-08-15', cost: 200000, isOpen: true, type: 'Kejuaraan' }];
@@ -900,7 +912,7 @@ html .via-red-800 { --tw-gradient-to: rgb(30 58 138 / 0) var(--tw-gradient-to-po
       const live = {
         atlet: users.filter(u => u && u.role === 'atlet').length,
         pelatih: users.filter(u => u && (u.role === 'pelatih' || u.role === 'pengurus_club' || u.role === 'penguji')).length,
-        club: clubsData.filter(c => c && c.name).length,
+        club: clubsData.filter(c => c && c.name && !isPengurusOrg(c)).length,
         medali: athletePoints.filter(p => p && /emas|perak|perunggu/i.test(p.achievement || '')).length
       };
       const stl = s.statsLabels || {};
@@ -1941,6 +1953,7 @@ html .via-red-800 { --tw-gradient-to: rgb(30 58 138 / 0) var(--tw-gradient-to-po
         if (!regDateOfBirth) { setRegNotif({ show: true, msg: 'Tanggal Lahir wajib diisi.', type: 'error' }); return; }
         if (!regGender) { setRegNotif({ show: true, msg: 'Jenis Kelamin wajib dipilih.', type: 'error' }); return; }
         if (!regClub) { setRegNotif({ show: true, msg: 'Unit Latihan/Club wajib dipilih.', type: 'error' }); return; }
+        if (isPengurusOrg(regClub)) { setRegNotif({ show: true, msg: PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi), BUKAN unit latihan/club. Silakan pilih dojang/unit latihan Anda.', type: 'error' }); return; }
         const needRegNo = beltSequence.indexOf(regSabuk) >= 1;
         if (needRegNo && !regNo.trim()) { setRegNotif({ show: true, msg: 'Sabuk kuning ke atas wajib mengisi No. Registrasi/Sertifikat.', type: 'error' }); return; }
         const newId = Date.now();
@@ -2074,8 +2087,10 @@ html .via-red-800 { --tw-gradient-to: rgb(30 58 138 / 0) var(--tw-gradient-to-po
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Icon name="Building2" className="w-4 h-4 text-gray-400" /></div>
                         <select value={regClub} onChange={e => setRegClub(e.target.value)} className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 focus:ring-2 focus:ring-red-500 transition appearance-none" required disabled={regSuccess}>
                           <option value="">-- Pilih Club --</option>
-                          {(clubsData || []).map(c => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}
+                          {(clubsData || []).filter(c => !isPengurusOrg(c)).map(c => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}
+                          {(clubsData || []).filter(c => isPengurusOrg(c)).map(c => <option key={'pengurus-' + (c.id || c.name)} value={c.name} disabled>{c.name} — PENGURUS (Bukan Unit Latihan)</option>)}
                         </select>
+                        <p className="text-[9px] text-amber-600 font-bold mt-1 flex items-center gap-1"><Icon name="Info" className="w-3 h-3" />{PENGURUS_ORG_LABEL} adalah Pengurus Kabupaten (induk organisasi), bukan unit latihan/club — tidak dapat dipilih.</p>
                       </div>
                     </div>
                   </div>
@@ -10175,13 +10190,17 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
       const [editingClubIndex, setEditingClubIndex] = useState(null);
       const [editClubNameValue, setEditClubNameValue] = useState('');
       
+      // Unit latihan/club yang boleh dipilih ATLET (mengecualikan Pengurus Kabupaten "TI MUSI RAWAS"
+      // karena merupakan induk organisasi, bukan dojang — untuk Atlet; Pelatih/Penguji/Pengurus/Admin tetap boleh)
+      const selectableClubs = clubs.filter(c => !isPengurusOrg(c));
+
       // State variabel untuk form tambah/edit akun
       const [username, setUsername] = useState('');
       const [password, setPassword] = useState('');
       const [name, setName] = useState('');
       const [email, setEmail] = useState('');
       const [role, setRole] = useState('atlet');
-      const [club, setClub] = useState(user.role === 'super_admin' ? (clubs[0] || 'Pusat Mura') : user.club);
+      const [club, setClub] = useState(user.role === 'super_admin' ? (selectableClubs[0] || '') : user.club);
       const [sabuk, setSabuk] = useState('Sabuk Putih Polos (Geup 10)');
       const [gender, setGender] = useState('Laki-laki');
       const [placeOfBirth, setPlaceOfBirth] = useState('');
@@ -10281,6 +10300,60 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
       const activeBelts = useMemo(() => beltSequence.filter(b => beltStats[b] > 0), [beltStats]);
       // -------------------------------
 
+      // ===== STATISTIK ANGGOTA PER DOJANG / CLUB (Super Admin — tab Dojang) =====
+      // Rincian tiap dojang: jumlah atlet per tingkat sabuk, pelatih, pengurus, admin, dan penguji.
+      const clubMemberStats = useMemo(() => {
+        const map = {};
+        users.forEach(u => {
+          if (!u || !u.club) return;
+          if (!map[u.club]) map[u.club] = { total: 0, atlet: 0, pelatih: 0, pengurus: 0, admin: 0, penguji: 0, lainnya: 0, belts: {} };
+          const st = map[u.club];
+          st.total++;
+          if (u.role === 'atlet') {
+            st.atlet++;
+            if (u.sabuk && beltSequence.indexOf(u.sabuk) >= 0) st.belts[u.sabuk] = (st.belts[u.sabuk] || 0) + 1;
+          }
+          else if (u.role === 'pelatih') st.pelatih++;
+          else if (u.role === 'pengurus_club') st.pengurus++;
+          else if (u.role === 'super_admin') st.admin++;
+          else if (u.role === 'penguji') st.penguji++;
+          else st.lainnya++;
+        });
+        return map;
+      }, [users]);
+
+      // Blok statistik anggota (chip peran + rincian sabuk atlet) untuk kartu dojang
+      const renderStatsBlock = (st) => {
+        if (!st) return null;
+        const activeClubBelts = beltSequence.filter(b => st.belts[b] > 0);
+        return (
+          <div className="mt-2.5 pt-2.5 border-t border-gray-100 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="bg-red-50 text-red-700 border border-red-100 px-2 py-1 rounded-lg font-black text-[9px] uppercase tracking-wide flex items-center gap-1">Atlet <span className="bg-red-600 text-white px-1.5 rounded leading-none">{st.atlet}</span></span>
+              <span className="bg-blue-50 text-blue-700 border border-blue-100 px-2 py-1 rounded-lg font-black text-[9px] uppercase tracking-wide flex items-center gap-1">Pelatih <span className="bg-blue-600 text-white px-1.5 rounded leading-none">{st.pelatih}</span></span>
+              <span className="bg-amber-50 text-amber-700 border border-amber-100 px-2 py-1 rounded-lg font-black text-[9px] uppercase tracking-wide flex items-center gap-1">Pengurus <span className="bg-amber-500 text-white px-1.5 rounded leading-none">{st.pengurus}</span></span>
+              <span className="bg-gray-100 text-gray-800 border border-gray-300 px-2 py-1 rounded-lg font-black text-[9px] uppercase tracking-wide flex items-center gap-1">Admin <span className="bg-gray-800 text-white px-1.5 rounded leading-none">{st.admin}</span></span>
+              <span className="bg-teal-50 text-teal-700 border border-teal-100 px-2 py-1 rounded-lg font-black text-[9px] uppercase tracking-wide flex items-center gap-1">Penguji <span className="bg-teal-600 text-white px-1.5 rounded leading-none">{st.penguji}</span></span>
+              <span className="ml-auto text-[9px] font-extrabold text-gray-400 uppercase tracking-wide">{st.total} Anggota</span>
+            </div>
+            {activeClubBelts.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {activeClubBelts.map(b => (
+                  <div key={b} title={b} className="bg-gray-50 border border-gray-200 rounded-lg px-1.5 py-1 flex items-center gap-1.5">
+                    <div className={`w-2 h-2 rounded-full shrink-0 ${getBeltColorDot(b)}`}></div>
+                    <span className="text-[9px] font-bold text-gray-600 leading-none">{b.split(' (')[0].replace('Sabuk ', '')}</span>
+                    <span className="text-[9px] font-black text-white bg-red-600 px-1.5 py-0.5 rounded leading-none flex items-center justify-center">{st.belts[b]}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[9px] text-gray-400 font-bold italic">Belum ada atlet terdaftar di dojang ini.</p>
+            )}
+          </div>
+        );
+      };
+      const renderClubStats = (clubName) => renderStatsBlock(clubMemberStats[clubName]);
+
       const handleStartEdit = (targetUser) => { 
         setEditingUserId(targetUser.id); 
         setUsername(targetUser.username || ''); 
@@ -10298,8 +10371,8 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
         setShowAddAccount(false); // Sembunyikan form tambah di atas agar fokus ke edit inline
       };
 
-      const handleCancelEdit = () => { 
-        setEditingUserId(null); setUsername(''); setPassword(''); setName(''); setEmail(''); setRole('atlet'); setClub(user.role === 'super_admin' ? (clubs[0] || 'Pusat Mura') : user.club); setSabuk('Sabuk Putih Polos (Geup 10)'); setGender('Laki-laki'); setPlaceOfBirth(''); setDateOfBirth(''); setRegNo(''); setLicense(''); setShowAddAccount(false); 
+      const handleCancelEdit = () => {
+        setEditingUserId(null); setUsername(''); setPassword(''); setName(''); setEmail(''); setRole('atlet'); setClub(user.role === 'super_admin' ? (selectableClubs[0] || '') : user.club); setSabuk('Sabuk Putih Polos (Geup 10)'); setGender('Laki-laki'); setPlaceOfBirth(''); setDateOfBirth(''); setRegNo(''); setLicense(''); setShowAddAccount(false);
       };
 
       const handleDelete = (id) => { if (window.confirm('Hapus akun ini dari Database?')) { deleteUser(id); triggerToast("Akun terhapus dari Database."); } };
@@ -10369,9 +10442,17 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
         }
         
         const licenseValue = role === 'pelatih' ? license.trim() : '';
-        const assignedClub = user.role === 'super_admin' ? club : user.club; 
+        const assignedClub = user.role === 'super_admin' ? club : user.club;
 
-        if (editingUserId) { 
+        // "TI MUSI RAWAS" = Pengurus Kabupaten (induk organisasi), BUKAN unit latihan/club.
+        // Boleh dipilih oleh akun non-Atlet (Pelatih, Penguji, Pengurus Club, Super Admin);
+        // ATLET wajib memilih dojang/unit latihan sungguhan.
+        if (role === 'atlet' && isPengurusOrg(assignedClub)) {
+          triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten, bukan unit latihan/club. Atlet wajib memilih dojang/unit latihan.', 'error');
+          return;
+        }
+
+        if (editingUserId) {
           const existing = users.find(u => u.id === editingUserId);
           updateUser(editingUserId, { 
             ...existing, username, password, name, email, role, club: assignedClub, gender, 
@@ -10391,24 +10472,37 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
         handleCancelEdit();
       };
 
-      const handleAddClub = (e) => { e.preventDefault(); if (!newClubName.trim() || clubs.includes(newClubName.trim())) { triggerToast("Nama club tidak valid atau sudah ada.", "error"); return; } addClub({ id: newClubName.trim(), name: newClubName.trim() }); setNewClubName(''); triggerToast("Club masuk DB!"); };
-      const handleDeleteClub = (index) => { if (window.confirm("Hapus club dari Database?")) { deleteClub(clubs[index]); triggerToast("Club dihapus dari DB."); } };
-      
-      const handleEditClubStart = (index, currentName) => { setEditingClubIndex(index); setEditClubNameValue(currentName); };
-      const handleEditClubSave = (e, index) => { 
-        e.preventDefault(); 
-        const newName = editClubNameValue.trim(); 
-        if (!newName || (clubs.includes(newName) && clubs[index] !== newName)) { triggerToast("Nama club tidak valid atau sudah ada.", "error"); return; } 
-        const oldName = clubs[index]; 
-        
+      const handleAddClub = (e) => {
+        e.preventDefault();
+        if (isPengurusOrg(newClubName.trim())) { triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi), bukan unit latihan/club.', "error"); return; }
+        if (!newClubName.trim() || clubs.includes(newClubName.trim())) { triggerToast("Nama club tidak valid atau sudah ada.", "error"); return; }
+        addClub({ id: newClubName.trim(), name: newClubName.trim(), type: 'club' }); setNewClubName(''); triggerToast("Club masuk DB!");
+      };
+      const handleDeleteClub = (index) => {
+        if (isPengurusOrg(clubs[index])) { triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi) dan tidak dapat dihapus.', "error"); return; }
+        if (window.confirm("Hapus club dari Database?")) { deleteClub(clubs[index]); triggerToast("Club dihapus dari DB."); }
+      };
+
+      const handleEditClubStart = (index, currentName) => {
+        if (isPengurusOrg(currentName)) { triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi) dan tidak dapat diubah.', "error"); return; }
+        setEditingClubIndex(index); setEditClubNameValue(currentName);
+      };
+      const handleEditClubSave = (e, index) => {
+        e.preventDefault();
+        const newName = editClubNameValue.trim();
+        if (!newName || (clubs.includes(newName) && clubs[index] !== newName)) { triggerToast("Nama club tidak valid atau sudah ada.", "error"); return; }
+        if (isPengurusOrg(newName)) { triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi), bukan unit latihan/club.', "error"); return; }
+        const oldName = clubs[index];
+        if (isPengurusOrg(oldName)) { triggerToast(PENGURUS_ORG_LABEL + ' adalah Pengurus Kabupaten (induk organisasi) dan tidak dapat diubah.', "error"); return; }
+
         deleteClub(oldName);
-        addClub({ id: newName, name: newName });
-        
+        addClub({ id: newName, name: newName, type: 'club' });
+
         users.forEach(u => {
           if (u.club === oldName) updateUser(u.id, { ...u, club: newName });
         });
-        
-        setEditingClubIndex(null); triggerToast("Data Club dan Anggota berhasil tersinkron ke DB!"); 
+
+        setEditingClubIndex(null); triggerToast("Data Club dan Anggota berhasil tersinkron ke DB!");
       };
 
       const handleFileUpload = (e) => {
@@ -10458,7 +10552,10 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
               }
             }
             
-            if (newUser.username && !users.find(u => u.username === newUser.username)) {
+            // "TI MUSI RAWAS" = Pengurus Kabupaten (bukan unit latihan/club):
+            // hanya boleh untuk akun non-Atlet (Pelatih/Penguji/Pengurus/Admin);
+            // baris CSV yang mendaftarkan ATLET ke induk organisasi dilewati.
+            if (newUser.username && !users.find(u => u.username === newUser.username) && !(newUser.role === 'atlet' && isPengurusOrg(newUser.club))) {
               addUser(newUser);
               successCount++;
             }
@@ -10857,7 +10954,15 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] font-bold text-gray-700 mb-1">Status Peran Akun</label>
-                <select value={role} onChange={e => {setRole(e.target.value); if(e.target.value==='super_admin') setClub('Pusat Mura');}} className="w-full text-xs p-2.5 border rounded-xl bg-yellow-50 border-yellow-300 font-extrabold text-yellow-950">
+                <select value={role} onChange={e => {
+                  const newRole = e.target.value;
+                  setRole(newRole);
+                  // Super Admin = pengurus kabupaten (otomatis diafiliasi ke induk organisasi);
+                  // ATLET wajib dojang/unit latihan — jika club tersisa TI MUSI RAWAS, alihkan ke dojang pertama.
+                  // Pelatih/Penguji/Pengurus boleh bebas memilih TI MUSI RAWAS atau dojang mana pun.
+                  if (newRole === 'super_admin') setClub(PENGURUS_ORG_LABEL);
+                  else if (newRole === 'atlet' && isPengurusOrg(club)) setClub(selectableClubs[0] || user.club || '');
+                }} className="w-full text-xs p-2.5 border rounded-xl bg-yellow-50 border-yellow-300 font-extrabold text-yellow-950">
                   <option value="atlet">Atlet</option>
                   <option value="pelatih">Pelatih</option>
                   {user.role === 'super_admin' && <option value="pengurus_club">Pengurus Club</option>}
@@ -10867,14 +10972,23 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
               </div>
               <div>
                 <label className="block text-[10px] font-bold text-gray-700 mb-1">Unit Latihan / Club</label>
-                <select 
-                  value={user.role === 'super_admin' ? club : user.club} 
-                  onChange={e => setClub(e.target.value)} 
+                <select
+                  value={user.role === 'super_admin' ? club : user.club}
+                  onChange={e => setClub(e.target.value)}
                   className="w-full text-xs p-2.5 border rounded-xl disabled:bg-gray-100 disabled:text-gray-500"
                   disabled={user.role !== 'super_admin'}
                 >
-                  {user.role === 'super_admin' ? clubs.map(c => <option key={c} value={c}>{c}</option>) : <option value={user.club}>{user.club}</option>}
+                  {user.role === 'super_admin' ? (
+                    <>
+                      {/* "TI MUSI RAWAS" = Pengurus Kabupaten — boleh untuk Pelatih, Penguji, Pengurus, Admin; TIDAK untuk Atlet */}
+                      {role !== 'atlet' && <option value={PENGURUS_ORG_LABEL}>{PENGURUS_ORG_LABEL} (Pengurus Kabupaten)</option>}
+                      {selectableClubs.map(c => <option key={c} value={c}>{c}</option>)}
+                    </>
+                  ) : <option value={user.club}>{user.club}</option>}
                 </select>
+                {user.role === 'super_admin' && role === 'atlet' && (
+                  <p className="text-[9px] text-amber-600 font-bold mt-1">{PENGURUS_ORG_LABEL} adalah Pengurus Kabupaten (bukan unit latihan/club) — tidak dapat dipilih untuk akun Atlet.</p>
+                )}
               </div>
             </div>
 
@@ -11082,13 +11196,17 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
 
           {managerTab === 'club' && (
             <div className="space-y-4 animate-fade-in">
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-start gap-2">
+                <Icon name="Info" className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <p className="text-[10px] text-amber-700 font-bold leading-relaxed"><b>{PENGURUS_ORG_LABEL}</b> adalah Pengurus Kabupaten (induk organisasi), BUKAN unit latihan/club — hanya boleh dipilih untuk akun Pelatih, Penguji, Pengurus, dan Admin (bukan Atlet), tidak dapat diubah/dihapus, dan tidak dihitung dalam statistik Dojang/Club.</p>
+              </div>
               <form onSubmit={handleAddClub} className="bg-red-50 p-4 rounded-3xl border border-red-100 flex gap-2">
                 <input type="text" placeholder="Nama Club Baru" value={newClubName} onChange={e => setNewClubName(e.target.value)} className="flex-1 text-xs p-2.5 border rounded-xl" required />
                 <button type="submit" className="bg-red-700 text-white px-4 py-2 text-xs font-bold rounded-xl shadow">Tambah (DB)</button>
               </form>
               <div className="space-y-2">
                 {clubs.map((c, index) => (
-                  <div key={index} className="bg-white p-3 rounded-2xl border shadow-sm transition">
+                  <div key={index} className={'p-3 rounded-2xl border shadow-sm transition ' + (isPengurusOrg(c) ? 'bg-amber-50/60 border-amber-200' : 'bg-white')}>
                     {editingClubIndex === index ? (
                       <form onSubmit={(e) => handleEditClubSave(e, index)} className="flex gap-2">
                         <input type="text" value={editClubNameValue} onChange={e => setEditClubNameValue(e.target.value)} className="flex-1 text-xs p-2 border rounded-xl" required />
@@ -11096,16 +11214,51 @@ match /artifacts/simtkdmura/public/data/&#123;document=**&#125; &#123;
                         <button type="button" onClick={() => setEditingClubIndex(null)} className="bg-gray-400 text-white px-3 py-1.5 text-[10px] font-bold rounded-lg shadow">Batal</button>
                       </form>
                     ) : (
-                      <div className="flex justify-between items-center">
-                        <span className="font-bold text-gray-800 text-sm">{c}</span>
-                        <div className="flex gap-2">
-                          <button onClick={() => handleEditClubStart(index, c)} className="text-blue-500 hover:text-blue-700"><Icon name="Edit" className="w-4 h-4" /></button>
-                          <button onClick={() => handleDeleteClub(index)} className="text-red-500 hover:text-red-700"><Icon name="Trash2" className="w-4 h-4" /></button>
+                      <div>
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-gray-800 text-sm">{c}</span>
+                            {isPengurusOrg(c) && <span className="bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded font-black text-[8px] uppercase tracking-wide" title="Induk organisasi — bukan unit latihan/club">PENGURUS KABUPATEN</span>}
+                          </div>
+                          <div className="flex gap-2">
+                            {!isPengurusOrg(c) && (
+                              <>
+                                <button onClick={() => handleEditClubStart(index, c)} className="text-blue-500 hover:text-blue-700"><Icon name="Edit" className="w-4 h-4" /></button>
+                                <button onClick={() => handleDeleteClub(index)} className="text-red-500 hover:text-red-700"><Icon name="Trash2" className="w-4 h-4" /></button>
+                              </>
+                            )}
+                          </div>
                         </div>
+                        {/* Statistik anggota dojang: atlet per sabuk, pelatih, pengurus, admin, penguji */}
+                        {renderClubStats(c)}
                       </div>
                     )}
                   </div>
                 ))}
+                {/* Anggota yang club-nya tidak ada di daftar dojang (mis. "Pusat Mura") — statistik digabung agar tetap terlihat Super Admin */}
+                {(() => {
+                  const listed = new Set(clubs);
+                  const unlisted = Object.keys(clubMemberStats).filter(cn => !listed.has(cn));
+                  if (unlisted.length === 0) return null;
+                  const agg = { total: 0, atlet: 0, pelatih: 0, pengurus: 0, admin: 0, penguji: 0, lainnya: 0, belts: {} };
+                  unlisted.forEach(cn => {
+                    const st = clubMemberStats[cn];
+                    agg.total += st.total; agg.atlet += st.atlet; agg.pelatih += st.pelatih; agg.pengurus += st.pengurus; agg.admin += st.admin; agg.penguji += st.penguji; agg.lainnya += st.lainnya;
+                    beltSequence.forEach(b => { if (st.belts[b]) agg.belts[b] = (agg.belts[b] || 0) + st.belts[b]; });
+                  });
+                  return (
+                    <div className="p-3 rounded-2xl border border-dashed border-gray-300 bg-gray-50">
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-gray-600 text-sm">Lainnya</span>
+                          <span className="bg-gray-200 text-gray-600 border border-gray-300 px-1.5 py-0.5 rounded font-black text-[8px] uppercase tracking-wide" title={'Club tidak terdaftar di daftar dojang: ' + unlisted.join(', ')}>DI LUAR DAFTAR DOJANG</span>
+                        </div>
+                      </div>
+                      <p className="text-[9px] text-gray-400 font-bold mt-1">{unlisted.join(' • ')}</p>
+                      {renderStatsBlock(agg)}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
